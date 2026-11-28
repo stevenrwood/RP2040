@@ -26,7 +26,7 @@ option(ADD_MQTT "Add MQTT client API" OFF)
 option(AddMyPlugin "Add my_plugin.c to build" OFF)
 
 # Select the correct board in VSCode, the following line will be updated accordingly
-set(PICO_BOARD pico CACHE STRING "Board type")
+set(PICO_BOARD pimoroni_pga2350 CACHE STRING "Board type")
 
 include(pico_sdk_import.cmake)
 
@@ -125,6 +125,18 @@ target_compile_definitions(grblHAL PUBLIC RP_MCU=2350)
 endif()
 target_compile_definitions(grblHAL PUBLIC RP2040)
 target_compile_definitions(grblHAL PUBLIC NEW_FATFS)
+
+# CNCBuild RP23U5XBB: four HBT57112C drives at 2000 pulses/rev on 1605 screws (5 mm lead,
+# direct) -> 400 steps/mm on all four. Y1 is the controller's Y; Y2 is wired to the A output
+# and runs as an independent fourth axis for the bench session (shuttle-cycle.nc commands A
+# directly). Ganging/auto-square is a later, machine-side call. These are compile definitions,
+# not my_machine.h entries, because the core never includes my_machine.h - a definition there
+# would size the core's axis arrays differently from the driver's.
+target_compile_definitions(grblHAL PUBLIC N_AXIS=4)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_X_STEPS_PER_MM=400.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_STEPS_PER_MM=400.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_STEPS_PER_MM=400.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_A_STEPS_PER_MM=400.0f)
 #target_compile_definitions(grblHAL PUBLIC LITTLEFS_ENABLE=1)
 
 if(ADD_WIFI)

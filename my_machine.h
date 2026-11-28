@@ -33,7 +33,7 @@
 //#define BOARD_PICOBOB_DLX_G540
 //#define BOARD_PICOHAL
 //#define BOARD_PICO_CNC
-//#define BOARD_RP23U5XBB
+#define BOARD_RP23U5XBB
 //#define BOARD_SLB_LITE
 //#define BOARD_CNC_BOOSTERPACK
 //#define BOARD_CITOH_CX6000    // C.ITOH CX-6000 HPGL plotter
@@ -43,6 +43,10 @@
 
 // Configuration
 // Uncomment to enable.
+
+// NOTE: N_AXIS and DEFAULT_* settings overrides must NOT go here - this file only reaches
+// driver/plugin translation units (via driver.h), never the core's. Core-affecting symbols
+// are set as compile definitions in CMakeLists.txt so every translation unit agrees.
 
 #ifndef USB_SERIAL_CDC
 #define USB_SERIAL_CDC          1 // Serial communication via native USB.
