@@ -2730,7 +2730,7 @@ static bool driver_setup (settings_t *settings)
     fs_littlefs_mount(LITTLEFS_MOUNT_DIR , pico_littlefs_hal());
 #endif
 
-    IOInitDone = settings->version.id == 23;
+    IOInitDone = settings->version.id == SETTINGS_VERSION; // Was a hard-coded 23; the srw/combined core is at major 30.
 
     grbl.on_settings_changed(settings, (settings_changed_flags_t){0});
     stepperSetDirOutputs((axes_signals_t){0});
