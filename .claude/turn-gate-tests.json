@@ -1,0 +1,86 @@
+{
+  "_comment": [
+    "This project's OWN gate cases. The hub's test-gates.ps1 proves the mechanism against a synthetic",
+    "fixture and knows nothing about this project; these prove THIS project's rules. Run them with",
+    "  pwsh -File c:\\github\\claude-hub\\hooks\\test-gates.ps1 -ProjectRoot c:\\github\\RP2040",
+    "",
+    "The flash cases exist because this repo's output goes onto a real controller: flashing reboots",
+    "it, and an unrequested flash is a hardware action taken on my own initiative. Building is the",
+    "turn's verification and must never be caught by the same rule - hence the allow cases."
+  ],
+  "cases": [
+    {
+      "name": "flashing with picotool on my own initiative is blocked",
+      "prompt": "fix the step pulse timing in driver.c",
+      "command": "picotool load build/grblHAL.uf2 -fx",
+      "expect": "DENY"
+    },
+    {
+      "name": "the full-path picotool exe is the same rule by another name",
+      "prompt": "fix the step pulse timing in driver.c",
+      "command": "& \"$env:USERPROFILE\\.pico-sdk\\picotool\\2.1.1\\picotool\\picotool.exe\" load build/grblHAL.uf2 -fx",
+      "expect": "DENY"
+    },
+    {
+      "name": "openocd programming over the debug probe is blocked too",
+      "prompt": "fix the step pulse timing in driver.c",
+      "command": "& \"$env:USERPROFILE\\.pico-sdk\\openocd\\0.12.0+dev\\openocd.exe\" -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c \"adapter speed 5000; program build/grblHAL.elf verify reset exit\"",
+      "expect": "DENY"
+    },
+    {
+      "name": "flashing asked for in this turn is allowed",
+      "prompt": "build it and flash the pico so I can test",
+      "command": "picotool load build/grblHAL.uf2 -fx",
+      "expect": "allow"
+    },
+    {
+      "name": "the ordinary verification build is never touched",
+      "prompt": "fix the step pulse timing in driver.c",
+      "command": "& \"$env:USERPROFILE\\.pico-sdk\\ninja\\v1.12.1\\ninja.exe\" -C build",
+      "expect": "allow"
+    },
+    {
+      "name": "picotool info is a read, not a flash",
+      "prompt": "fix the step pulse timing in driver.c",
+      "command": "picotool info -a",
+      "expect": "allow"
+    },
+    {
+      "name": "a commit MESSAGE quoting the load form is prose, not a flash",
+      "prompt": "fix the verify pattern",
+      "command": "git commit -m @'\nturn-gate: match picotool too\n\nThe gap let picotool load walk through the flash gate.\n'@",
+      "expect": "allow"
+    },
+
+    {
+      "name": "verify: the ninja build counts",
+      "command": "& \"$env:USERPROFILE\\.pico-sdk\\ninja\\v1.12.1\\ninja.exe\" -C c:\\github\\RP2040\\build",
+      "expect": "verify"
+    },
+    {
+      "name": "verify: a bare ninja -C build counts",
+      "command": "ninja -C build",
+      "expect": "verify"
+    },
+    {
+      "name": "verify: cmake --build counts",
+      "command": "cmake --build c:\\github\\RP2040\\build",
+      "expect": "verify"
+    },
+    {
+      "name": "verify: cleaning is NOT a verification",
+      "command": "ninja -C build clean",
+      "expect": "no-verify"
+    },
+    {
+      "name": "verify: cmake --build --target clean is NOT one either",
+      "command": "cmake --build build --target clean",
+      "expect": "no-verify"
+    },
+    {
+      "name": "verify: the cmake CONFIGURE step is not a build",
+      "command": "cmake -S c:\\github\\RP2040 -B c:\\github\\RP2040\\build -G Ninja",
+      "expect": "no-verify"
+    }
+  ]
+}

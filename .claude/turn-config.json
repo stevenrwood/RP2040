@@ -1,0 +1,66 @@
+{
+  "_comment": [
+    "This project's inputs to the shared turn-loop hooks in claude-hub/hooks/.",
+    "The mechanism lives in the hub; every string specific to this driver fork lives here.",
+    "Layered over hub defaults.json - `denies` merge by name and then FIELD BY FIELD, so a hub rule",
+    "applies here unchanged unless a field below changes it, and is deliberately not restated.",
+    "Canonical doc: c:\\github\\claude-hub\\playbooks\\turn_workflow_loop.md."
+  ],
+
+  "project": "RP2040",
+
+  "source": {
+    "_extensions": "C firmware (grblHAL RP2040/RP2350 driver) plus the inputs that decide what gets built. The plugin submodules (grbl = core, networking, sdcard, spindle, trinamic, webui, ...) sit INSIDE this tree, and edits there count as source here, which is correct: a change there still has to build. 'pio' is driverPIO.pio (RP2040 PIO programs), 'cmake' is pico_sdk_import.cmake, 'tpl' is CMakeLists.tpl, 'txt' is CMakeLists.txt - the build options live there (PICO_BOARD, ADD_WIFI, ...) and an edit there absolutely needs a build. Markdown is NOT source: README edits must not demand a firmware build.",
+    "extensions": ["c", "h", "cpp", "pio", "cmake", "tpl", "txt"],
+    "_ignore": "Checked 2026-11-28, and empty on purpose. The playbook's test is the INTERSECTION of what a non-human writer COMMITS with the extensions above, and this repo has no writers at all: no .github/workflows, no commit-making script of its own, and the conversation capture commits into the hub, not here. build/ is gitignored. Add an entry when a writer appears whose COMMITTED paths intersect the list above, not before.",
+    "ignore": []
+  },
+
+  "verify": {
+    "_note": "Firmware. Verification here is the build that produces the .uf2 - the flash-and-test is the user's, on hardware. A green build is NOT evidence the behaviour is right: hand off with 'built, unverified on hardware - please check X', naming the .uf2 in build/.",
+    "_build": "pico-sdk VS Code toolchain, nothing on PATH. .vscode/tasks.json builds with $env:USERPROFILE\\.pico-sdk\\ninja\\v1.12.1\\ninja.exe -C build after a CMake configure (the pico-vscode.cmake include at the top of CMakeLists.txt picks up SDK 2.1.1). CHECKED 2026-11-28: ~/.pico-sdk does NOT exist on this machine yet - install the Raspberry Pi Pico VS Code extension and let it fetch the toolchain (or open this repo once with the extension active) before the verify command below can run. The pattern accepts either the ninja build or cmake --build, excluding clean-only invocations.",
+    "pattern": "ninja(\\.exe)?[\"']?\\s+[^&|]*-C\\s+\\S*build(?![^&|]*\\bclean\\b)|cmake(\\.exe)?[\"']?\\s+[^&|]*--build\\b(?![^&|]*clean)",
+    "command": "& \"$env:USERPROFILE\\.pico-sdk\\ninja\\v1.12.1\\ninja.exe\" -C build     # PowerShell tool, from the repo root -> build/*.uf2; toolchain not installed yet, see _build",
+    "label": "firmware build (ninja -C build)"
+  },
+
+  "denies": [
+    {
+      "name": "flash",
+      "enabled": true,
+      "_match": "picotool load is the USB flash path (tasks.json 'Run Project'); openocd 'program' is the debug-probe path (tasks.json 'Flash'). Either one reboots the real controller.",
+      "match": "picotool(\\.exe)?[\"']?\\s+load|openocd[^&|]*\\bprogram\\b",
+      "allowWhenPromptMatches": "flash|upload|program the pico|program the board|reflash|burn it",
+      "message": "BLOCKED: flashing the Pico was not requested in this turn's prompt.\n\nFlashing reboots the real controller. That is hardware, and the standing rule is: cowboy about code, never about hardware that can move a gantry or burn something. Build the .uf2 and HAND OFF - name the file in build/ and say what to watch for. If you believe a flash is needed, ask."
+    }
+  ],
+
+  "checklist": [
+    "== TURN LOOP (c:\\github\\claude-hub\\playbooks\\turn_workflow_loop.md - canonical, follow all of it) ==",
+    "1. PLAN FIRST. Before the first Edit/Write, state in your visible response what you understood and",
+    "   how you intend to do it. A plain question (\"can we...\", \"what if...\") is a DISCUSSION - answer it,",
+    "   do not implement. Record it:",
+    "   pwsh -File c:\\github\\claude-hub\\tools\\turn.ps1 plan \"<restated ask + approach>\"",
+    "2. IMPLEMENT. One AskUserQuestion call at a time. On a rename, grep the old identifier repo-wide",
+    "   BEFORE the first build - this is C, so a missed reference can still link.",
+    "3. INTERIM BUILDS: ninja -C build (toolchain under ~/.pico-sdk, see turn-config verify._build).",
+    "   Compile-checking is fine and does not end a turn.",
+    "4. COMMIT AS YOU GO - each piece the moment it is verified. A change in a SUBMODULE (grbl = core,",
+    "   networking, sdcard, spindle, trinamic, webui, ...) is TWO commits: one in the submodule and the",
+    "   pointer bump here. Both, or it does not ship.",
+    "5. VERIFY = the build that produces the .uf2, since nothing here can run the firmware.",
+    "6. HAND OFF - name the .uf2 to flash (build/) and say plainly what to watch for once it is on the",
+    "   controller. A green build is not a working change: say \"built, unverified on hardware -",
+    "   please check X\". The turn ends here.",
+    "",
+    "THIS REPO'S SHAPE:",
+    "- grblHAL RP2040/RP2350 driver fork (stevenrwood/RP2040, upstream grblHAL/RP2040). The board and",
+    "  feature selection live in CMakeLists.txt (PICO_BOARD, ADD_* options) and my_machine.h.",
+    "- Core and plugins are git submodules pinned by this repo; know which repo you are editing",
+    "  before you edit it.",
+    "- Pairs with the ioSender and iMXRT1062 forks, but that is a SEPARATE session in that repo.",
+    "  One project per session, or the conversation log files under the wrong project.",
+    "",
+    "HARD RULE (hook-enforced): no flashing the Pico unless asked THIS turn. Build and hand off."
+  ]
+}
