@@ -135,7 +135,7 @@
 //#define X_GANGED             1
 //#define X_AUTO_SQUARE        1
 #define Y_GANGED             1 // CNCBuild: Y2 drives the M3 (A) output, mirrors the T41U5XBB config.
-//#define Y_AUTO_SQUARE        1 // OFF for the bench (operator, 2026-11-28): ganged only, so Y homes on its single switch and no Y2 limit switch needs wiring. Turn back on (T41U5XBB parity) once Y2's switch is on the M3 limit input (pin 3); $171 offset + $347-$349 bound the squaring move.
+#define Y_AUTO_SQUARE        1 // Re-enabled 2026-11-28: the machine has a Y2 proximity switch on the second Y beam (back), wired to the M3 limit input (pin 3), so Y squares on homing. Enabling this also turns on the M3 limit input (M3_LIMIT_ENABLE via AUTO_SQUARED_MAP). Tune $171 (Y2 self-square offset) and $347/$348/$349 (dual-axis fail bounds) at the machine. Was OFF only for the bench, which had no Y2 switch.
 //#define Z_GANGED             1
 //#define Z_AUTO_SQUARE        1
 // For ganged axes the limit switch input (if available) can be configured to act as a max travel limit switch.
