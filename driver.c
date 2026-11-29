@@ -3118,7 +3118,7 @@ bool driver_init (void)
 // Register $UF2 bootloader command
 
     static const sys_command_t boot_command_list[] = {
-        {"UF2", enter_uf2, { .noargs = On }, { .str = "enter UF2 bootloader" } }
+        {"UF2", enter_uf2, { .noargs = On, .allow_blocking = On }, { .str = "enter UF2 bootloader" } }
     };
 
     static sys_commands_t boot_commands = {
