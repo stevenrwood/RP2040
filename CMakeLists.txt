@@ -20,7 +20,7 @@ option(ADD_WIFI "Add WiFi networking" OFF)
 option(ADD_ETHERNET "Add Ethernet networking" ON) # CNCBuild RP23U5XBB: telnet is the production transport - USB stays unplugged except for flashing (see CNCBuild wiring/cabinet-power-and-grounding.md, 'USB is a ground path')
 option(ADD_BLUETOOTH "Add Bluetooth" OFF)
 # Set LWIP_DIR below to the root path of lwIP sources when the following is set ON!
-option(ADD_mDNS "Add mDNS service" OFF)
+option(ADD_mDNS "Add mDNS service" ON) # T41U5XBB parity (MDNS_ENABLE=1 there); needs the GRBL_BUILD shim below to compile against the srw/combined core
 option(ADD_MQTT "Add MQTT client API" OFF)
 #
 option(AddMyPlugin "Add my_plugin.c to build" OFF)
@@ -115,6 +115,22 @@ endif()
 
 pico_generate_pio_header(grblHAL ${CMAKE_CURRENT_LIST_DIR}/driverPIO.pio)
 
+# build_stamp.h: provenance + git-tag-derived FIRMWARE_VERSION for the srw/combined core
+# (grbl.h and report.c pick it up via __has_include). Generated into the build tree at
+# build time, before any grblHAL TU compiles; the script leaves the file untouched when
+# the git state is unchanged so a no-op ninja run stays a no-op (see scripts/gen_build_stamp.cmake).
+add_custom_target(build_stamp ALL
+ COMMAND ${CMAKE_COMMAND}
+  -DOUT_FILE=${CMAKE_BINARY_DIR}/build_stamp/build_stamp.h
+  -DDRV_DIR=${CMAKE_CURRENT_LIST_DIR}
+  -DGRBL_DIR=${CMAKE_CURRENT_LIST_DIR}/grbl
+  -P ${CMAKE_CURRENT_LIST_DIR}/scripts/gen_build_stamp.cmake
+ BYPRODUCTS ${CMAKE_BINARY_DIR}/build_stamp/build_stamp.h
+ COMMENT "Refreshing build_stamp.h"
+)
+add_dependencies(grblHAL build_stamp)
+target_include_directories(grblHAL PRIVATE ${CMAKE_BINARY_DIR}/build_stamp)
+
 if(PICO_BOARD STREQUAL "pico" OR PICO_BOARD STREQUAL "pico_w")
 target_compile_definitions(grblHAL PUBLIC RP_MCU=2040)
 if(PICO_SDK_VERSION_STRING VERSION_GREATER_EQUAL "2.1.1")
@@ -127,17 +143,36 @@ target_compile_definitions(grblHAL PUBLIC RP2040)
 target_compile_definitions(grblHAL PUBLIC NEW_FATFS)
 
 # CNCBuild RP23U5XBB: four HBT57112C drives at 2000 pulses/rev on 1605 screws (5 mm lead,
-# direct) -> 400 steps/mm on all four. Y1 is the controller's Y; Y2 is wired to the A output
-# and runs as an independent fourth axis for the bench session (shuttle-cycle.nc commands A
-# directly). Ganging/auto-square is a later, machine-side call. These are compile definitions,
-# not my_machine.h entries, because the core never includes my_machine.h - a definition there
-# would size the core's axis arrays differently from the driver's.
-target_compile_definitions(grblHAL PUBLIC N_AXIS=4)
+# direct) -> 400 steps/mm. Machine config mirrors the T41U5XBB build (iMXRT1062
+# grblHAL_Teensy4/src/my_machine.h, SRW block) per the operator 2026-11-28: mechanically the
+# same machine except the ballscrews (steps/mm) and Z travel 300 -> 400 mm. Y is GANGED with
+# auto-square (Y2 on the M3/A output with its own limit switch), so N_AXIS drops to 3 and the
+# former independent-A bench arrangement is retired - shuttle-cycle.nc's A words will now
+# error. Ganging itself (Y_GANGED/Y_AUTO_SQUARE) is set in my_machine.h, which the driver
+# TUs that consume it do see. These are compile definitions, not my_machine.h entries,
+# because the core never includes my_machine.h - a definition there would size the core's
+# axis arrays differently from the driver's.
+target_compile_definitions(grblHAL PUBLIC N_AXIS=3)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_X_STEPS_PER_MM=400.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_STEPS_PER_MM=400.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_STEPS_PER_MM=400.0f)
-target_compile_definitions(grblHAL PUBLIC DEFAULT_A_STEPS_PER_MM=400.0f)
-#target_compile_definitions(grblHAL PUBLIC LITTLEFS_ENABLE=1)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_X_MAX_TRAVEL=1000.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_MAX_TRAVEL=1000.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_MAX_TRAVEL=400.0f)
+# T41U5XBB parity, core-affecting symbols (consumed by core TUs, so they must be compile
+# definitions): expressions + rotation for the macro ATC workflow, $675 default = fail M6
+# when tc.macro is missing (the old packed DEFAULT_MACRO_ATC_OPTIONS=2; srw/combined core
+# split it into per-flag defaults), littlefs as root-if-no-SD with YModem (=2).
+target_compile_definitions(grblHAL PUBLIC NGC_EXPRESSIONS_ENABLE=1)
+target_compile_definitions(grblHAL PUBLIC ROTATION_ENABLE=1)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_MACRO_ATC_ERROR_NO_MACRO=1)
+target_compile_definitions(grblHAL PUBLIC LITTLEFS_ENABLE=2)
+# Plugin-compat shims: upstream Plugin_networking (mDNS TXT records in wiznet/enet.c)
+# still prints GRBL_BUILD and GRBL_VERSION, which the srw/combined core deleted. The
+# records are informational only, nothing parses them: build=0 reads as "unversioned",
+# version=1.1f is the frozen grbl-dialect string upstream's grbl.h carried.
+target_compile_definitions(grblHAL PUBLIC GRBL_BUILD=0)
+target_compile_definitions(grblHAL PUBLIC "GRBL_VERSION=\"1.1f\"")
 
 if(ADD_WIFI)
     target_compile_definitions(grblHAL PUBLIC WIFI_ENABLE=1)

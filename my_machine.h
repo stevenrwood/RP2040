@@ -58,6 +58,7 @@
 // If none are specified the default PWM spindle is instantiated.
 // Spindle definitions can be found in grbl/spindle_control.h.
 // More here https://github.com/grblHAL/Plugins_spindle
+#define SPINDLE0_ENABLE         SPINDLE_PWM0 // T41U5XBB parity (SPINDLE0_ENABLE=11 there): driver PWM spindle with enable + direction, on the map's AUXOUTPUT3/4/5 pins.
 //#define SPINDLE0_ENABLE         SPINDLE_HUANYANG1
 //#define SPINDLE1_ENABLE         SPINDLE_PWM0
 //#define SPINDLE2_ENABLE         SPINDLE_NONE 
@@ -75,7 +76,7 @@
 //#define WEBUI_ENABLE            3 // Enable ESP3D-WEBUI plugin along with networking and SD card plugins. Requires WiFi enabled.
 //#define WEBUI_AUTH_ENABLE       1 // Enable ESP3D-WEBUI authentication.
 //#define WEBUI_INFLASH           0 // Uncomment to store WebUI files on SD card instead of in flash (littlefs).
-//#define SDCARD_ENABLE           2 // Run gcode programs from SD card. Set to 2 to enable YModem upload.
+#define SDCARD_ENABLE           1 // T41U5XBB parity. Run gcode programs from SD card (tc.macro for the macro ATC lives here or on littlefs); YModem upload comes via LITTLEFS_ENABLE=2 in CMakeLists.txt.
 //#define MPG_ENABLE              2 // Enable MPG interface. Requires a serial stream and means to switch between normal and MPG mode.
                                     // 1: Mode switching is by handshake pin.
                                     // 2: Mode switching is by the CMD_MPG_MODE_TOGGLE (0x8B) command character.
@@ -119,9 +120,9 @@
 // NOTE: If not enough pins are available assignment will silently fail.
 //#define PROBE_ENABLE            0 // Default enabled, remove comment to disable probe input.
 //#define PROBE2_ENABLE           1 // Enable second regular probe input, depending on the board the input assigned may be predefined.
-//#define TOOLSETTER_ENABLE       1 // Enable toolsetter input, depending on the board the input assigned may be predefined.
+#define TOOLSETTER_ENABLE       1 // T41U5XBB parity. NOTE: on this board map the toolsetter's predefined pin is AUXINPUT4 (pin 8), which MOTOR_FAULT_ENABLE below takes with higher priority - so the toolsetter must land on a free aux input instead. Check $pins on the bench.
 //#define SAFETY_DOOR_ENABLE      1
-//#define MOTOR_FAULT_ENABLE      1
+#define MOTOR_FAULT_ENABLE      1 // T41U5XBB parity: integrated-stepper ALM input (Alarm 17, gate with $744/$745). Takes AUXINPUT4 (pin 8) ahead of the toolsetter.
 //#define MOTOR_WARNING_ENABLE    1
 //#define PROBE_DISCONNECT_ENABLE 1
 //#define STOP_DISABLE_ENABLE     1
@@ -133,8 +134,8 @@
 // of axes can be enabled here.
 //#define X_GANGED             1
 //#define X_AUTO_SQUARE        1
-//#define Y_GANGED             1
-//#define Y_AUTO_SQUARE        1
+#define Y_GANGED             1 // CNCBuild: Y2 drives the M3 (A) output, mirrors the T41U5XBB config.
+#define Y_AUTO_SQUARE        1 // Y2 homes on its own limit switch (M3_LIMIT, pin 3); $171 offset + $347-$349 bound the squaring move.
 //#define Z_GANGED             1
 //#define Z_AUTO_SQUARE        1
 // For ganged axes the limit switch input (if available) can be configured to act as a max travel limit switch.
