@@ -187,6 +187,12 @@ target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_0=0)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_1=0)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_2=0)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_SOFT_LIMIT_ENABLE=1)
+# $40=1: clamp jog commands to the soft-limit envelope instead of REFUSING any jog whose
+# target overshoots (grbl's default, error:15). Without it a continuous/relative jog toward a
+# limit - e.g. ioSender's jog-to-extent, or G91 Z400 near the top - is rejected outright and
+# the axis doesn't move at all; with it the jog runs to the boundary and stops. Verified on
+# hardware 2026-11-28 (Z+ clamped to 0 instead of error:15).
+target_compile_definitions(grblHAL PUBLIC DEFAULT_JOG_LIMIT_ENABLE=1)
 # T41U5XBB parity, core-affecting symbols (consumed by core TUs, so they must be compile
 # definitions): expressions + rotation for the macro ATC workflow, $675 default = fail M6
 # when tc.macro is missing (the old packed DEFAULT_MACRO_ATC_OPTIONS=2; srw/combined core

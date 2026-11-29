@@ -1,4 +1,4 @@
-# grblHAL settings backup - 192.168.1.177 - 2026-11-28 20:37:13
+# grblHAL settings backup - 192.168.1.177 - 2026-11-28 21:07:22
 # restore with: pwsh -File scripts\bench\grbl-settings.ps1 -Mode Restore -File <this file>
 $0=5.0
 $1=25
@@ -38,7 +38,7 @@ $35=0.0
 $36=100.0
 $37=0
 $39=1
-$40=0
+$40=1
 $41=0
 $42=2
 $43=1
