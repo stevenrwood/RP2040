@@ -159,6 +159,19 @@ target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_STEPS_PER_MM=400.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_X_MAX_TRAVEL=1000.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_MAX_TRAVEL=1000.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_MAX_TRAVEL=400.0f)
+# Max rate (mm/min) and acceleration (mm/sec^2), copied from the Mega V's live config per the
+# operator (same HBT57112C motors). WITHOUT these the grbl floor is 500 mm/min + 10 mm/sec^2 (a
+# crawl), and every NVS-fingerprint change (e.g. the N_AXIS 4->3 one) resets the axis group back
+# to that floor - which is exactly what made a jog creep. Baking them in means a reset or $RST=$
+# lands on a usable machine. AGGRESSIVE starting point only: 16510 mm/min on a 5 mm ballscrew is
+# 3302 RPM, so expect to bring these down if the drives fault - the shuttle-cycle current reading
+# is the arbiter. Ganged Y2 (M3 output) follows Y's values; no A axis at N_AXIS=3.
+target_compile_definitions(grblHAL PUBLIC DEFAULT_X_MAX_RATE=16510.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_MAX_RATE=16510.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_MAX_RATE=4570.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_X_ACCELERATION=500.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_ACCELERATION=500.0f)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_ACCELERATION=300.0f)
 # Bench homing (operator, 2026-11-28): NO limit switches wired, so $H must never move.
 # Manual homing with no cycles defined + force-set-origin makes $H declare the CURRENT
 # position machine 0,0,0 (mc_homing_cycle takes the manual branch in motion_control.c when
