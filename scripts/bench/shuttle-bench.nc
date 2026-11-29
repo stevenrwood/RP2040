@@ -9,21 +9,88 @@
 ; Y is GANGED: every Y move drives both the Y motor and Y2 on the M3 output together. There is
 ; no A axis (N_AXIS=3), so unlike the old shuttle there are no A words.
 ;
+; The cycles are UNROLLED on purpose: grblHAL O-word loops (o.. repeat/endrepeat) run only when
+; the firmware executes a file from its own filesystem, not when a sender STREAMS the lines - a
+; streamed 'o1 repeat' returns error:80 (FlowControlNotExecutingMacro). Verified on the board
+; 2026-11-28. Plain G0 lines stream fine, so the loop is written out as 8 identical blocks.
+;
 ; Requires the board homed (H:1,7) so soft limits bound the moves. Rapids (G0) run at the max
-; rates above. 10 cycles; re-run for a longer soak. Ctrl-X / reset stops it at any time.
+; rates above. Re-send the file for a longer soak. Ctrl-X / reset stops it at any time.
 
 G21 G90                 ; mm, absolute
 
-o1 repeat [10]
-  G0 X-990 Y-990        ; diagonal out - both X and Y (and ganged Y2) at speed together
-  G0 X-10 Y-10          ; diagonal back
-  G0 X-990              ; X alone, full sweep
-  G0 X-10
-  G0 Y-990              ; Y alone (drives Y + Y2) full sweep
-  G0 Y-10
-  G0 Z-390             ; Z down, full sweep
-  G0 Z-10
-o1 endrepeat
+; --- cycle 1 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 2 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 3 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 4 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 5 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 6 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 7 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
+; --- cycle 8 ---
+G0 X-990 Y-990
+G0 X-10 Y-10
+G0 X-990
+G0 X-10
+G0 Y-990
+G0 Y-10
+G0 Z-390
+G0 Z-10
 
 G0 X0 Y0 Z0             ; back to home corner
 M2
