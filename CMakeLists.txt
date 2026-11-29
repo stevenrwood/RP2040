@@ -159,6 +159,21 @@ target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_STEPS_PER_MM=400.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_X_MAX_TRAVEL=1000.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_Y_MAX_TRAVEL=1000.0f)
 target_compile_definitions(grblHAL PUBLIC DEFAULT_Z_MAX_TRAVEL=400.0f)
+# Bench homing (operator, 2026-11-28): NO limit switches wired, so $H must never move.
+# Manual homing with no cycles defined + force-set-origin makes $H declare the CURRENT
+# position machine 0,0,0 (mc_homing_cycle takes the manual branch in motion_control.c when
+# every cycle mask is empty), and soft limits then bound jogging to the $130-$132 travel
+# from that declared zero - jog NEGATIVE from home, standard grbl machine space. Defaults
+# land as $22=43, $44/$45/$46=0, $20=1, $21=0 on a settings reset. When real switches go
+# in, restore the cycle masks (Z then X+Y) and drop force-set-origin/manual.
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_ENABLE=1)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_ALLOW_MANUAL=1)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_FORCE_SET_ORIGIN=1)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_SINGLE_AXIS_COMMANDS=1)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_0=0)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_1=0)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_HOMING_CYCLE_2=0)
+target_compile_definitions(grblHAL PUBLIC DEFAULT_SOFT_LIMIT_ENABLE=1)
 # T41U5XBB parity, core-affecting symbols (consumed by core TUs, so they must be compile
 # definitions): expressions + rotation for the macro ATC workflow, $675 default = fail M6
 # when tc.macro is missing (the old packed DEFAULT_MACRO_ATC_OPTIONS=2; srw/combined core
