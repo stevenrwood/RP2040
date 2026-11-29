@@ -135,7 +135,7 @@
 //#define X_GANGED             1
 //#define X_AUTO_SQUARE        1
 #define Y_GANGED             1 // CNCBuild: Y2 drives the M3 (A) output, mirrors the T41U5XBB config.
-#define Y_AUTO_SQUARE        1 // Y2 homes on its own limit switch (M3_LIMIT, pin 3); $171 offset + $347-$349 bound the squaring move.
+//#define Y_AUTO_SQUARE        1 // OFF for the bench (operator, 2026-11-28): ganged only, so Y homes on its single switch and no Y2 limit switch needs wiring. Turn back on (T41U5XBB parity) once Y2's switch is on the M3 limit input (pin 3); $171 offset + $347-$349 bound the squaring move.
 //#define Z_GANGED             1
 //#define Z_AUTO_SQUARE        1
 // For ganged axes the limit switch input (if available) can be configured to act as a max travel limit switch.
